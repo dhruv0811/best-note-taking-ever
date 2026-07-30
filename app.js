@@ -1,0 +1,99 @@
+const KEY = "best-notes-ever.v1";
+const $ = (s) => document.querySelector(s);
+
+const SEEDS = [
+  {
+    title: "Welcome!",
+    body: "This is Best Notes Ever™, your new home for thoughts, plans, and questionable ideas.\n\nWrite something above, hit Save, and it sticks around (notes live in your browser's localStorage). Hover a note to delete it.",
+    age: 5 * 60e3,
+  },
+  {
+    title: "Groceries",
+    body: "- eggs\n- oat milk\n- coffee (**important**)\n- hot sauce\n- more coffee, just in case",
+    age: 3 * 3600e3,
+  },
+  {
+    title: "Reading list",
+    body: "- The Pragmatic Programmer\n- _Thinking, Fast and Slow_\n- that one book Priya keeps mentioning",
+    age: 26 * 3600e3,
+  },
+  {
+    title: "Ideas",
+    body: "A notes app, but every note is legally binding.\n\nTeach the cat to answer standup.\n\nStart a podcast about abandoned side projects (episode 1: the podcast).",
+    age: 2 * 86400e3,
+  },
+];
+
+// ponytail: not crypto.randomUUID; it needs a secure context and this app may be served over plain http://<ip>
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+function load() {
+  const raw = localStorage.getItem(KEY);
+  if (raw) return JSON.parse(raw);
+  const now = Date.now();
+  const seeded = SEEDS.map((s) => ({ id: newId(), title: s.title, body: s.body, createdAt: now - s.age }));
+  localStorage.setItem(KEY, JSON.stringify(seeded));
+  return seeded;
+}
+
+let notes = load();
+
+const save = () => localStorage.setItem(KEY, JSON.stringify(notes));
+
+const esc = (s) =>
+  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+
+function timeAgo(ts) {
+  const s = Math.round((ts - Date.now()) / 1000);
+  const abs = Math.abs(s);
+  if (abs < 60) return "just now";
+  if (abs < 3600) return rtf.format(Math.round(s / 60), "minute");
+  if (abs < 86400) return rtf.format(Math.round(s / 3600), "hour");
+  if (abs < 7 * 86400) return rtf.format(Math.round(s / 86400), "day");
+  return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
+function cardHtml(n) {
+  return `<article class="note">
+    ${n.title ? `<h2>${esc(n.title)}</h2>` : ""}
+    <p class="body">${esc(n.body)}</p>
+    <time datetime="${new Date(n.createdAt).toISOString()}">${timeAgo(n.createdAt)}</time>
+    <button class="del" data-del="${n.id}" aria-label="Delete note${n.title ? `: ${esc(n.title)}` : ""}" title="Delete">✕</button>
+  </article>`;
+}
+
+function render() {
+  const sorted = [...notes].sort((a, b) => b.createdAt - a.createdAt);
+  $("#notes").innerHTML = sorted.length
+    ? sorted.map(cardHtml).join("")
+    : `<div class="empty"><div class="glyph">✎</div><p>No notes yet. Future you is waiting.</p></div>`;
+  $("#count").textContent = `${notes.length} note${notes.length === 1 ? "" : "s"}`;
+}
+
+$("#composer").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const title = $("#title").value.trim();
+  const body = $("#body").value.trim();
+  if (!title && !body) return;
+  notes.push({ id: newId(), title, body, createdAt: Date.now() });
+  save();
+  render();
+  e.target.reset();
+  $("#title").focus();
+});
+
+$("#body").addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") $("#composer").requestSubmit();
+});
+
+$("#notes").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-del]");
+  if (!btn) return;
+  notes = notes.filter((n) => n.id !== btn.dataset.del);
+  save();
+  render();
+});
+
+render();
