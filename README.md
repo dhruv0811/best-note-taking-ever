@@ -19,7 +19,10 @@ nothing to build.
 - Write notes with an optional title
 - Masonry-style card grid
 - Relative timestamps ("2 hours ago")
-- Hover a card to delete it
+- Light markdown in notes: `**bold**`, `_italic_`, `` `code` ``, `- ` bullet lists, and `#` headings (notes are HTML-escaped first, so markup in a note stays inert)
+- Live search above the grid: filters as you type (title and body, case-insensitive), highlights matches, shows "3 of 12 notes" in the count pill; Esc clears it
+- Edit in place: click a card's text (or the ✎ button on hover) to edit its title and body as raw markdown source; Ctrl/⌘ + Enter or clicking away saves, Esc cancels, an empty note can't be saved, and an edited card shows "edited 2 minutes ago". If a search is active, the card being edited stays put, and once saved it follows the search like any other note
+- Hover a card to edit or delete it
 - First run seeds a few example notes; everything lives in localStorage
 
 ## Files
@@ -28,4 +31,4 @@ nothing to build.
 | --- | --- |
 | `index.html` | page structure |
 | `style.css` | the whole look |
-| `app.js` | state, rendering, events |
+| `app.js` | state, rendering (incl. the small `renderMarkdown` function and search `highlight`), events |
