@@ -36,7 +36,7 @@ systemTheme.addEventListener("change", (event) => {
 const SEEDS = [
   {
     title: "Welcome!",
-    body: "This is Best Notes Ever™, your new home for thoughts, plans, and questionable ideas.\n\nWrite something above, hit Save, and it sticks around (notes live in your browser's localStorage). Hover a note to delete it.",
+    body: "This is Best Notes Ever™, your new home for thoughts, plans, and questionable ideas.\n\nWrite something above, hit Save, and it sticks around (notes live in your browser's localStorage). Hover a note to pin, recolor, or delete it.",
     age: 5 * 60e3,
   },
   {
@@ -104,8 +104,8 @@ function cardHtml(n) {
   const palette = COLORS.map((color) => `<button class="swatch swatch-${color}" type="button" data-color="${color}" aria-label="Set note color to ${color}" aria-pressed="${n.color === color}" title="${color}"></button>`).join("");
   return `<article class="note${n.pinned ? " is-pinned" : ""}" data-note-id="${esc(n.id)}" data-note-color="${n.color}">
     <div class="palette" role="group" aria-label="Note color">${palette}</div>
-    <button class="pin" type="button" data-pin="${esc(n.id)}" aria-label="${n.pinned ? "Unpin" : "Pin"} note${n.title ? `: ${esc(n.title)}` : ""}" aria-pressed="${n.pinned}" title="${n.pinned ? "Unpin note" : "Pin note"}">📌</button>
-    ${n.title ? `<h2>${esc(n.title)}</h2>` : ""}
+    <button class="pin" type="button" data-pin="${esc(n.id)}" aria-label="Pin note${n.title ? `: ${esc(n.title)}` : ""}" aria-pressed="${n.pinned}" title="Pin note${n.title ? `: ${esc(n.title)}` : ""}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 3 21 8l-4 1-4 4 2 4-1 1-4-4-6 6 6-7-4-4 1-1 4 2 4-4z"/></svg></button>
+    ${n.title ? `<h3>${esc(n.title)}</h3>` : ""}
     <p class="body">${esc(n.body)}</p>
     <time datetime="${new Date(n.createdAt).toISOString()}">${timeAgo(n.createdAt)}</time>
     <button class="del" data-del="${esc(n.id)}" aria-label="Delete note${n.title ? `: ${esc(n.title)}` : ""}" title="Delete">✕</button>
@@ -119,7 +119,7 @@ function render() {
   const masonry = (items) => items.map(cardHtml).join("");
   $("#notes").innerHTML = sorted.length
     ? pinned.length
-      ? `<section class="note-section"><h2 class="section-title">Pinned</h2><div class="note-grid">${masonry(pinned)}</div></section><section class="note-section"><h2 class="section-title">Others</h2><div class="note-grid">${masonry(others)}</div></section>`
+      ? `<section class="note-section"><h2 class="section-title">Pinned</h2><div class="note-grid">${masonry(pinned)}</div></section>${others.length ? `<section class="note-section"><h2 class="section-title">Others</h2><div class="note-grid">${masonry(others)}</div></section>` : ""}`
       : `<div class="note-grid">${masonry(others)}</div>`
     : `<div class="empty"><div class="glyph">✎</div><p>No notes yet. Future you is waiting.</p></div>`;
   $("#count").textContent = `${notes.length} note${notes.length === 1 ? "" : "s"}`;
@@ -147,8 +147,10 @@ $("#notes").addEventListener("click", (e) => {
     const note = notes.find((item) => item.id === pin.dataset.pin);
     if (!note) return;
     note.pinned = !note.pinned;
+    const noteId = note.id;
     save();
     render();
+    document.querySelector(`[data-pin="${CSS.escape(noteId)}"]`)?.focus();
     return;
   }
   const btn = e.target.closest("[data-del]");
