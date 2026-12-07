@@ -24,7 +24,7 @@
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 6px 16px rgba(0, 0, 0, 0.2);
   --shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.22), 0 10px 24px rgba(0, 0, 0, 0.3);
   --dot: rgba(244, 230, 205, 0.055);
-  --button-hover: #443d32;
+  --button-hover: #d9cbb3;
   --delete-hover: rgba(244, 230, 205, 0.1);
 }
 
@@ -77,6 +77,8 @@ h1 {
 
 #theme-toggle:hover { border-color: var(--accent); }
 #theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#theme-toggle::before { content: "☾"; }
+:root[data-theme="dark"] #theme-toggle::before { content: "☼"; }
 
 .tm {
   font-size: 0.9rem;
@@ -135,6 +137,8 @@ main {
   font: inherit;
   resize: none;
 }
+
+#composer ::placeholder { color: var(--muted); opacity: 0.75; }
 
 #composer input {
   font-weight: 600;

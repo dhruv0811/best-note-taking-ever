@@ -3,16 +3,31 @@ const THEME_KEY = "best-notes-ever.theme";
 const $ = (s) => document.querySelector(s);
 
 const themeToggle = $("#theme-toggle");
+const systemTheme = matchMedia("(prefers-color-scheme: dark)");
+
+function updateThemeToggle(theme) {
+  const target = theme === "dark" ? "light" : "dark";
+  themeToggle.setAttribute("aria-label", `Switch to ${target} theme`);
+  themeToggle.title = `Switch to ${target} theme`;
+}
+
 function setTheme(theme, persist = true) {
   document.documentElement.dataset.theme = theme;
-  themeToggle.textContent = theme === "dark" ? "☼" : "☾";
-  themeToggle.setAttribute("aria-label", `Switch to ${theme === "dark" ? "light" : "dark"} theme`);
-  if (persist) localStorage.setItem(THEME_KEY, theme);
+  updateThemeToggle(theme);
+  if (persist) {
+    try { localStorage.setItem(THEME_KEY, theme); } catch {}
+  }
 }
 
 setTheme(document.documentElement.dataset.theme || "light", false);
 themeToggle.addEventListener("click", () => {
   setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+});
+
+systemTheme.addEventListener("change", (event) => {
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch {}
+  if (saved !== "dark" && saved !== "light") setTheme(event.matches ? "dark" : "light", false);
 });
 
 const SEEDS = [
