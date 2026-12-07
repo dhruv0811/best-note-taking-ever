@@ -68,12 +68,13 @@ function load() {
       if (Array.isArray(saved)) return saved.filter((note) => note && typeof note === "object" && !Array.isArray(note)).map((note) => ({
         ...note,
         color: COLORS.includes(note.color) ? note.color : DEFAULT_COLOR,
+        pinned: note.pinned === true,
       }));
     } catch {}
     try { localStorage.setItem(BACKUP_KEY, raw); } catch {}
   }
   const now = Date.now();
-  const seeded = SEEDS.map((s) => ({ id: newId(), title: s.title, body: s.body, createdAt: now - s.age, color: DEFAULT_COLOR }));
+  const seeded = SEEDS.map((s) => ({ id: newId(), title: s.title, body: s.body, createdAt: now - s.age, color: DEFAULT_COLOR, pinned: false }));
   try { localStorage.setItem(KEY, JSON.stringify(seeded)); } catch {}
   return seeded;
 }
@@ -101,8 +102,9 @@ function timeAgo(ts) {
 
 function cardHtml(n) {
   const palette = COLORS.map((color) => `<button class="swatch swatch-${color}" type="button" data-color="${color}" aria-label="Set note color to ${color}" aria-pressed="${n.color === color}" title="${color}"></button>`).join("");
-  return `<article class="note" data-note-id="${esc(n.id)}" data-note-color="${n.color}">
+  return `<article class="note${n.pinned ? " is-pinned" : ""}" data-note-id="${esc(n.id)}" data-note-color="${n.color}">
     <div class="palette" role="group" aria-label="Note color">${palette}</div>
+    <button class="pin" type="button" data-pin="${esc(n.id)}" aria-label="${n.pinned ? "Unpin" : "Pin"} note${n.title ? `: ${esc(n.title)}` : ""}" aria-pressed="${n.pinned}" title="${n.pinned ? "Unpin note" : "Pin note"}">📌</button>
     ${n.title ? `<h2>${esc(n.title)}</h2>` : ""}
     <p class="body">${esc(n.body)}</p>
     <time datetime="${new Date(n.createdAt).toISOString()}">${timeAgo(n.createdAt)}</time>
@@ -112,8 +114,13 @@ function cardHtml(n) {
 
 function render() {
   const sorted = [...notes].sort((a, b) => b.createdAt - a.createdAt);
+  const pinned = sorted.filter((note) => note.pinned);
+  const others = sorted.filter((note) => !note.pinned);
+  const masonry = (items) => items.map(cardHtml).join("");
   $("#notes").innerHTML = sorted.length
-    ? sorted.map(cardHtml).join("")
+    ? pinned.length
+      ? `<section class="note-section"><h2 class="section-title">Pinned</h2><div class="note-grid">${masonry(pinned)}</div></section><section class="note-section"><h2 class="section-title">Others</h2><div class="note-grid">${masonry(others)}</div></section>`
+      : `<div class="note-grid">${masonry(others)}</div>`
     : `<div class="empty"><div class="glyph">✎</div><p>No notes yet. Future you is waiting.</p></div>`;
   $("#count").textContent = `${notes.length} note${notes.length === 1 ? "" : "s"}`;
 }
@@ -123,7 +130,7 @@ $("#composer").addEventListener("submit", (e) => {
   const title = $("#title").value.trim();
   const body = $("#body").value.trim();
   if (!title && !body) return;
-  notes.push({ id: newId(), title, body, createdAt: Date.now(), color: DEFAULT_COLOR });
+  notes.push({ id: newId(), title, body, createdAt: Date.now(), color: DEFAULT_COLOR, pinned: false });
   save();
   render();
   e.target.reset();
@@ -135,6 +142,15 @@ $("#body").addEventListener("keydown", (e) => {
 });
 
 $("#notes").addEventListener("click", (e) => {
+  const pin = e.target.closest("[data-pin]");
+  if (pin) {
+    const note = notes.find((item) => item.id === pin.dataset.pin);
+    if (!note) return;
+    note.pinned = !note.pinned;
+    save();
+    render();
+    return;
+  }
   const btn = e.target.closest("[data-del]");
   if (btn) {
     notes = notes.filter((n) => n.id !== btn.dataset.del);

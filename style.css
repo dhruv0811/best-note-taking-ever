@@ -194,7 +194,20 @@ button[type="submit"]:focus-visible,
   outline-offset: 2px;
 }
 
-#notes {
+#notes { display: grid; gap: 24px; }
+
+.note-section { min-width: 0; }
+
+.section-title {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.note-grid {
   columns: 270px;
   column-gap: 18px;
 }
@@ -222,6 +235,8 @@ button[type="submit"]:focus-visible,
   box-shadow: var(--shadow-lift);
 }
 
+.note.is-pinned { border-inline-start: 3px solid var(--accent); }
+
 .note h2 {
   margin: 0 6px 6px 0;
   font-size: 1.02rem;
@@ -240,11 +255,12 @@ button[type="submit"]:focus-visible,
   font-size: 0.75rem;
 }
 
-.del {
+.del, .pin {
   position: absolute;
   top: 8px;
-  right: 8px;
-  padding: 4px 8px;
+  width: 28px;
+  height: 28px;
+  padding: 4px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -257,9 +273,15 @@ button[type="submit"]:focus-visible,
 }
 
 .note:hover .del,
-.del:focus-visible { opacity: 1; }
+.note:hover .pin,
+.del:focus-visible,
+.pin:focus-visible { opacity: 1; }
 
-.del:hover {
+.del:focus-visible, .pin:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.del { right: 8px; }
+.pin { right: 40px; font-size: 0.9rem; }
+.pin[aria-pressed="true"] { opacity: 1; color: var(--accent); }
+.pin:hover, .pin:hover, .del:hover {
   background: var(--delete-hover);
   color: var(--ink);
 }
@@ -268,7 +290,7 @@ button[type="submit"]:focus-visible,
   position: absolute;
   z-index: 1;
   top: 8px;
-  right: 40px;
+  left: 8px;
   display: flex;
   gap: 3px;
   opacity: 0;
@@ -300,7 +322,7 @@ button[type="submit"]:focus-visible,
 .swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 @media (hover: none) {
-  .palette, .del { opacity: 1; }
+  .palette, .del, .pin { opacity: 1; }
 }
 
 .empty {
