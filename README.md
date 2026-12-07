@@ -19,8 +19,11 @@ nothing to build.
 - Write notes with an optional title
 - Masonry-style card grid
 - Relative timestamps ("2 hours ago")
-- Hover a card to delete it
+- Pin important notes above the rest; pinned notes stay pinned after reload
+- Hover a card to pin or delete it
+- Give each note one of six paper-like colors; choices persist per note
 - First run seeds a few example notes; everything lives in localStorage
+- Light and warm-paper dark themes, with system preference on first visit and a saved theme choice
 
 ## Files
 
