@@ -43,6 +43,55 @@ const save = () => localStorage.setItem(KEY, JSON.stringify(notes));
 const esc = (s) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+// Lightweight markdown for note bodies: **bold**, _italic_ / *italic*, `code`, "- " bullets, "#" headings.
+// Self-contained: takes raw note text, returns HTML. Input is escaped FIRST, so nothing a note says can become markup.
+// Inline formatting never spans lines. Plain text with no markdown passes through as just the escaped text (newlines kept; .body is white-space: pre-wrap).
+function renderMarkdown(src) {
+  const inline = (line) => {
+    const codes = [];
+    return esc(line.replace(/\0/g, ""))
+      .replace(/`([^`\n]+)`/g, (_, c) => `\0${codes.push(`<code>${c}</code>`) - 1}\0`)
+      .replace(/\*\*(?=\S)([^\n]*?\S)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[^\w])__(?=\S)([^\n]*?\S)__(?![\w])/g, "$1<strong>$2</strong>")
+      .replace(/\*(?=[^\s*])([^*\n]*?[^\s*])\*/g, "<em>$1</em>")
+      .replace(/(^|[^\w])_(?=[^\s_])([^_\n]*?[^\s_])_(?![\w])/g, "$1<em>$2</em>")
+      .replace(/\0(\d+)\0/g, (_, i) => codes[i]);
+  };
+  const out = [];
+  let text = [];
+  let items = [];
+  const flushText = (beforeBlock) => {
+    if (out.length) while (text.length && !text[0].trim()) text.shift();
+    // text before a block: the block-level <ul>/<h3> already starts on a new line, so the trailing "\n" is redundant
+    if (beforeBlock) while (text.length && !text[text.length - 1].trim()) text.pop();
+    if (text.length) out.push(text.map(inline).join("\n"));
+    text = [];
+  };
+  const flushList = () => {
+    if (items.length) out.push(`<ul class="md-list">${items.map((i) => `<li>${inline(i)}</li>`).join("")}</ul>`);
+    items = [];
+  };
+  for (const line of src.split("\n")) {
+    const h = line.match(/^(#{1,3})\s+(\S.*)$/);
+    const li = line.match(/^\s*[-*+]\s+(\S.*)$/);
+    if (li) {
+      flushText(true);
+      items.push(li[1]);
+      continue;
+    }
+    flushList();
+    if (h) {
+      flushText(true);
+      out.push(`<h3 class="md-h md-h${h[1].length}">${inline(h[2])}</h3>`);
+    } else {
+      text.push(line);
+    }
+  }
+  flushList();
+  flushText(false);
+  return out.join("");
+}
+
 const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 
 function timeAgo(ts) {
@@ -58,7 +107,7 @@ function timeAgo(ts) {
 function cardHtml(n) {
   return `<article class="note">
     ${n.title ? `<h2>${esc(n.title)}</h2>` : ""}
-    <p class="body">${esc(n.body)}</p>
+    <div class="body">${renderMarkdown(n.body)}</div>
     <time datetime="${new Date(n.createdAt).toISOString()}">${timeAgo(n.createdAt)}</time>
     <button class="del" data-del="${n.id}" aria-label="Delete note${n.title ? `: ${esc(n.title)}` : ""}" title="Delete">✕</button>
   </article>`;

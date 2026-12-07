@@ -168,6 +168,36 @@ button[type="submit"]:focus-visible,
   overflow-wrap: anywhere;
 }
 
+/* rendered markdown (see renderMarkdown in app.js) */
+.note .body strong { font-weight: 650; }
+
+.note .body code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(60, 50, 30, 0.07);
+  font: 0.88em ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+.note .md-list {
+  margin: 4px 0;
+  padding-left: 1.3em;
+  white-space: normal;
+}
+
+.note .md-list li { padding-left: 2px; }
+.note .md-list li::marker { color: var(--accent); }
+
+.note .md-h {
+  margin: 8px 0 2px;
+  font-size: 0.98rem;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.note .md-h1 { font-size: 1.1rem; }
+.note .md-h3 { color: var(--muted); }
+.note .md-h:first-child { margin-top: 0; }
+
 .note time {
   display: block;
   margin-top: 12px;
