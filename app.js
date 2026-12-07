@@ -1,5 +1,36 @@
 const KEY = "best-notes-ever.v1";
+const THEME_KEY = "best-notes-ever.theme";
+const DEFAULT_COLOR = "cream";
+const COLORS = ["cream", "yellow", "mint", "blue", "pink", "lavender"];
 const $ = (s) => document.querySelector(s);
+
+const themeToggle = $("#theme-toggle");
+const systemTheme = matchMedia("(prefers-color-scheme: dark)");
+
+function updateThemeToggle(theme) {
+  const target = theme === "dark" ? "light" : "dark";
+  themeToggle.setAttribute("aria-label", `Switch to ${target} theme`);
+  themeToggle.title = `Switch to ${target} theme`;
+}
+
+function setTheme(theme, persist = true) {
+  document.documentElement.dataset.theme = theme;
+  updateThemeToggle(theme);
+  if (persist) {
+    try { localStorage.setItem(THEME_KEY, theme); } catch {}
+  }
+}
+
+setTheme(document.documentElement.dataset.theme || "light", false);
+themeToggle.addEventListener("click", () => {
+  setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+});
+
+systemTheme.addEventListener("change", (event) => {
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch {}
+  if (saved !== "dark" && saved !== "light") setTheme(event.matches ? "dark" : "light", false);
+});
 
 const SEEDS = [
   {
@@ -28,17 +59,28 @@ const SEEDS = [
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 function load() {
-  const raw = localStorage.getItem(KEY);
-  if (raw) return JSON.parse(raw);
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch {}
+  if (raw) {
+    try {
+      const saved = JSON.parse(raw);
+      if (Array.isArray(saved)) return saved.map((note) => ({
+        ...note,
+        color: COLORS.includes(note.color) ? note.color : DEFAULT_COLOR,
+      }));
+    } catch {}
+  }
   const now = Date.now();
-  const seeded = SEEDS.map((s) => ({ id: newId(), title: s.title, body: s.body, createdAt: now - s.age }));
-  localStorage.setItem(KEY, JSON.stringify(seeded));
+  const seeded = SEEDS.map((s) => ({ id: newId(), title: s.title, body: s.body, createdAt: now - s.age, color: DEFAULT_COLOR }));
+  try { localStorage.setItem(KEY, JSON.stringify(seeded)); } catch {}
   return seeded;
 }
 
 let notes = load();
 
-const save = () => localStorage.setItem(KEY, JSON.stringify(notes));
+const save = () => {
+  try { localStorage.setItem(KEY, JSON.stringify(notes)); } catch {}
+};
 
 const esc = (s) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -56,11 +98,13 @@ function timeAgo(ts) {
 }
 
 function cardHtml(n) {
-  return `<article class="note">
+  const palette = COLORS.map((color) => `<button class="swatch swatch-${color}" type="button" data-color="${color}" aria-label="Set note color to ${color}" aria-pressed="${n.color === color}" title="${color}"></button>`).join("");
+  return `<article class="note" data-note-id="${esc(n.id)}" data-note-color="${COLORS.includes(n.color) ? n.color : DEFAULT_COLOR}">
+    <div class="palette" role="group" aria-label="Note color">${palette}</div>
     ${n.title ? `<h2>${esc(n.title)}</h2>` : ""}
     <p class="body">${esc(n.body)}</p>
     <time datetime="${new Date(n.createdAt).toISOString()}">${timeAgo(n.createdAt)}</time>
-    <button class="del" data-del="${n.id}" aria-label="Delete note${n.title ? `: ${esc(n.title)}` : ""}" title="Delete">✕</button>
+    <button class="del" data-del="${esc(n.id)}" aria-label="Delete note${n.title ? `: ${esc(n.title)}` : ""}" title="Delete">✕</button>
   </article>`;
 }
 
@@ -77,7 +121,7 @@ $("#composer").addEventListener("submit", (e) => {
   const title = $("#title").value.trim();
   const body = $("#body").value.trim();
   if (!title && !body) return;
-  notes.push({ id: newId(), title, body, createdAt: Date.now() });
+  notes.push({ id: newId(), title, body, createdAt: Date.now(), color: DEFAULT_COLOR });
   save();
   render();
   e.target.reset();
@@ -90,10 +134,25 @@ $("#body").addEventListener("keydown", (e) => {
 
 $("#notes").addEventListener("click", (e) => {
   const btn = e.target.closest("[data-del]");
-  if (!btn) return;
-  notes = notes.filter((n) => n.id !== btn.dataset.del);
+  if (btn) {
+    notes = notes.filter((n) => n.id !== btn.dataset.del);
+    save();
+    render();
+    return;
+  }
+  const swatch = e.target.closest("[data-color]");
+  if (!swatch) return;
+  const noteId = swatch.closest(".note").dataset.noteId;
+  const color = swatch.dataset.color;
+  const note = notes.find((item) => item.id === noteId);
+  if (!note || !COLORS.includes(color)) return;
+  note.color = color;
   save();
-  render();
+  const card = swatch.closest(".note");
+  card.dataset.noteColor = color;
+  card.querySelectorAll("[data-color]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.color === color));
+  });
 });
 
 render();
