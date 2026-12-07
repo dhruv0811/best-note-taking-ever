@@ -45,14 +45,14 @@ const esc = (s) =>
 
 // Lightweight markdown for note bodies: **bold**, _italic_ / *italic*, `code`, "- " bullets, "#" headings.
 // Self-contained: takes raw note text, returns HTML. Input is escaped FIRST, so nothing a note says can become markup.
-// Plain text with no markdown passes through as just the escaped text (newlines kept; .body is white-space: pre-wrap).
+// Inline formatting never spans lines. Plain text with no markdown passes through as just the escaped text (newlines kept; .body is white-space: pre-wrap).
 function renderMarkdown(src) {
   const inline = (line) => {
     const codes = [];
     return esc(line.replace(/\0/g, ""))
       .replace(/`([^`\n]+)`/g, (_, c) => `\0${codes.push(`<code>${c}</code>`) - 1}\0`)
-      .replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, "<strong>$1</strong>")
-      .replace(/(^|[^\w])__(?=\S)([\s\S]*?\S)__(?![\w])/g, "$1<strong>$2</strong>")
+      .replace(/\*\*(?=\S)([^\n]*?\S)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[^\w])__(?=\S)([^\n]*?\S)__(?![\w])/g, "$1<strong>$2</strong>")
       .replace(/\*(?=[^\s*])([^*\n]*?[^\s*])\*/g, "<em>$1</em>")
       .replace(/(^|[^\w])_(?=[^\s_])([^_\n]*?[^\s_])_(?![\w])/g, "$1<em>$2</em>")
       .replace(/\0(\d+)\0/g, (_, i) => codes[i]);
@@ -62,8 +62,9 @@ function renderMarkdown(src) {
   let items = [];
   const flushText = (beforeBlock) => {
     if (out.length) while (text.length && !text[0].trim()) text.shift();
+    // text before a block: the block-level <ul>/<h3> already starts on a new line, so the trailing "\n" is redundant
     if (beforeBlock) while (text.length && !text[text.length - 1].trim()) text.pop();
-    if (text.length) out.push(inline(text.join("\n")));
+    if (text.length) out.push(text.map(inline).join("\n"));
     text = [];
   };
   const flushList = () => {
