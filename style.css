@@ -131,7 +131,8 @@ button[type="submit"] {
 button[type="submit"]:hover { background: #453d33; }
 
 button[type="submit"]:focus-visible,
-.del:focus-visible {
+.act:focus-visible,
+.edit-actions button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -194,9 +195,12 @@ mark {
 }
 
 .note h2 {
-  margin: 0 6px 6px 0;
+  margin: 0 60px 6px 0;
   font-size: 1.02rem;
 }
+
+.note h2,
+.note .body { cursor: text; }
 
 .note .body {
   margin: 0;
@@ -241,7 +245,7 @@ mark {
   font-size: 0.75rem;
 }
 
-.del {
+.act {
   position: absolute;
   top: 10px;
   right: 10px;
@@ -257,12 +261,78 @@ mark {
   transition: opacity 0.12s ease;
 }
 
-.note:hover .del,
-.del:focus-visible { opacity: 1; }
+.act.edit { right: 40px; }
 
-.del:hover {
+.note:hover .act,
+.act:focus-visible { opacity: 1; }
+
+.act:hover {
   background: rgba(60, 50, 30, 0.08);
   color: var(--ink);
+}
+
+/* in-place editor (see editCard in app.js) */
+.note.editing {
+  display: grid;
+  gap: 6px;
+  border-color: var(--accent);
+  box-shadow: var(--shadow-lift), 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  transform: none;
+}
+
+.note.editing input,
+.note.editing textarea {
+  width: 100%;
+  padding: 4px 2px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  resize: none;
+}
+
+.note.editing input {
+  font-weight: 600;
+  font-size: 1.02rem;
+}
+
+.note.editing textarea {
+  field-sizing: content;
+  min-height: 3.2em;
+  max-height: 50vh;
+}
+
+.edit-error {
+  margin: 0;
+  color: #b3402a;
+  font-size: 0.8rem;
+}
+
+.edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.edit-actions .hint { flex: 1; }
+
+.edit-actions button {
+  padding: 5px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.edit-actions .edit-save {
+  border-color: transparent;
+  background: var(--ink);
+  color: var(--card);
 }
 
 .empty {

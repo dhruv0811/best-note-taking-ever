@@ -105,11 +105,14 @@ function timeAgo(ts) {
 }
 
 function cardHtml(n) {
-  return `<article class="note">
+  const edited = Number.isFinite(n.editedAt) ? n.editedAt : null;
+  const label = n.title ? `: ${esc(n.title)}` : "";
+  return `<article class="note" data-id="${n.id}">
     ${n.title ? `<h2>${esc(n.title)}</h2>` : ""}
     <div class="body">${renderMarkdown(n.body)}</div>
-    <time datetime="${new Date(n.createdAt).toISOString()}">${timeAgo(n.createdAt)}</time>
-    <button class="del" data-del="${n.id}" aria-label="Delete note${n.title ? `: ${esc(n.title)}` : ""}" title="Delete">✕</button>
+    <time datetime="${new Date(edited ?? n.createdAt).toISOString()}" title="Created ${new Date(n.createdAt).toLocaleString()}">${edited ? `edited ${timeAgo(edited)}` : timeAgo(n.createdAt)}</time>
+    <button class="act edit" data-edit="${n.id}" aria-label="Edit note${label}" title="Edit">✎</button>
+    <button class="act del" data-del="${n.id}" aria-label="Delete note${label}" title="Delete">✕</button>
   </article>`;
 }
 
@@ -165,17 +168,28 @@ function cardEl(n, re) {
   return hits ? card : null;
 }
 
+// The one card currently open for editing: { id, el }. el is kept across re-renders so a half-typed edit survives them.
+let editing = null;
+
 function render() {
   const q = $("#search").value.trim();
   const re = q ? new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi") : null;
   const sorted = [...notes].sort((a, b) => b.createdAt - a.createdAt);
-  const cards = sorted.map((n) => cardEl(n, re)).filter(Boolean);
+  const cards = [];
+  let matches = 0;
+  for (const n of sorted) {
+    const card = cardEl(n, re);
+    if (card) matches++;
+    // a note being edited stays on screen even if the search would filter it out
+    if (editing?.id === n.id) cards.push(editing.el);
+    else if (card) cards.push(card);
+  }
   if (cards.length) $("#notes").replaceChildren(...cards);
   else if (notes.length)
     $("#notes").innerHTML = `<div class="empty"><div class="glyph">🔍</div><p>No notes match “${esc(q)}”. <button type="button" class="link" data-clear-search>Clear search</button></p></div>`;
   else $("#notes").innerHTML = `<div class="empty"><div class="glyph">✎</div><p>No notes yet. Future you is waiting.</p></div>`;
   const total = `${notes.length} note${notes.length === 1 ? "" : "s"}`;
-  $("#count").textContent = re ? `${cards.length} of ${total}` : total;
+  $("#count").textContent = re ? `${matches} of ${total}` : total;
 }
 
 function clearSearch() {
@@ -183,12 +197,72 @@ function clearSearch() {
   render();
 }
 
+// Validation shared by the composer and the editor: trims both fields; null when there is nothing worth keeping.
+function cleanNote(title, body) {
+  title = title.trim();
+  body = body.trim();
+  return title || body ? { title, body } : null;
+}
+
+// Edit mode swaps a card for plain form fields holding the RAW title and body (markdown source, never rendered HTML).
+// Values are assigned as properties, not spliced into markup, so nothing in a note can become HTML here.
+function editCard(n) {
+  const tpl = document.createElement("template");
+  tpl.innerHTML = `<article class="note editing" data-id="${n.id}">
+    <input class="edit-title" type="text" placeholder="Title" aria-label="Note title" autocomplete="off">
+    <textarea class="edit-body" placeholder="Take a note…" aria-label="Note body"></textarea>
+    <p class="edit-error" role="alert" hidden>A note needs a title or some text.</p>
+    <div class="edit-actions">
+      <span class="hint">Ctrl/⌘ + Enter to save · Esc to cancel</span>
+      <button type="button" class="edit-cancel">Cancel</button>
+      <button type="button" class="edit-save">Save</button>
+    </div>
+  </article>`;
+  const el = tpl.content.firstElementChild;
+  el.querySelector(".edit-title").value = n.title;
+  el.querySelector(".edit-body").value = n.body;
+  return el;
+}
+
+function startEdit(id, field = "body") {
+  const n = notes.find((n) => n.id === id);
+  if (!n || editing?.id === id) return;
+  if (editing && !finishEdit(true)) return; // an invalid edit stays open instead of being dropped
+  editing = { id, el: editCard(n) };
+  render();
+  const input = editing.el.querySelector(field === "title" ? ".edit-title" : ".edit-body");
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+}
+
+// Closes the open edit, saving it (commit) or discarding it. Returns false if it was kept open because it can't be saved.
+// byKeyboard: put focus back on the card's edit button, since the field it was in is gone.
+function finishEdit(commit, byKeyboard = false) {
+  const { id, el } = editing;
+  if (commit) {
+    const clean = cleanNote(el.querySelector(".edit-title").value, el.querySelector(".edit-body").value);
+    if (!clean) {
+      el.querySelector(".edit-error").hidden = false;
+      if (byKeyboard) el.querySelector(".edit-body").focus();
+      return false;
+    }
+    const n = notes.find((n) => n.id === id);
+    if (n.title !== clean.title || n.body !== clean.body) {
+      Object.assign(n, clean, { editedAt: Date.now() });
+      save();
+    }
+  }
+  editing = null;
+  render();
+  if (byKeyboard) document.querySelector(`[data-edit="${id}"]`)?.focus();
+  return true;
+}
+
 $("#composer").addEventListener("submit", (e) => {
   e.preventDefault();
-  const title = $("#title").value.trim();
-  const body = $("#body").value.trim();
-  if (!title && !body) return;
-  notes.push({ id: newId(), title, body, createdAt: Date.now() });
+  const clean = cleanNote($("#title").value, $("#body").value);
+  if (!clean) return;
+  notes.push({ id: newId(), ...clean, createdAt: Date.now() });
   save();
   // a new note should be visible, not filtered away
   $("#search").value = "";
@@ -204,9 +278,60 @@ $("#body").addEventListener("keydown", (e) => {
 $("#search").addEventListener("input", render);
 
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || !$("#search").value || e.target.closest("#composer")) return;
+  if (e.key !== "Escape" || !$("#search").value || e.target.closest("#composer, .editing")) return;
   e.preventDefault();
   clearSearch();
+});
+
+// Click away saves. Tracked on the way down so a text selection dragged out of the editor doesn't count as a click outside,
+// and in the capture phase so the edit is saved before the click acts on whatever was clicked (delete, edit another note...).
+// Focus leaving the editor by any other route (Tab, script, assistive tech) saves too; while a pointer is down that is left
+// to the click listener, because re-rendering on focusout would pull the card out from under the mouse press.
+let downInside = false;
+let pointerDown = false;
+document.addEventListener(
+  "pointerdown",
+  (e) => {
+    pointerDown = true;
+    downInside = !!editing?.el.contains(e.target);
+  },
+  true,
+);
+for (const ev of ["pointerup", "pointercancel"]) document.addEventListener(ev, () => (pointerDown = false), true);
+document.addEventListener(
+  "click",
+  (e) => {
+    if (editing && !downInside && !editing.el.contains(e.target)) finishEdit(true);
+  },
+  true,
+);
+
+$("#notes").addEventListener("focusout", (e) => {
+  if (!editing || pointerDown || !document.hasFocus() || !e.target.closest(".editing")) return;
+  const next = e.relatedTarget;
+  if (!next || editing.el.contains(next)) return;
+  const attr = ["data-edit", "data-del"].find((a) => next.hasAttribute(a));
+  if (!finishEdit(true)) return;
+  // the card the focus was heading to has just been re-rendered; follow it
+  if (attr) document.querySelector(`[${attr}="${next.getAttribute(attr)}"]`)?.focus();
+});
+
+$("#notes").addEventListener("keydown", (e) => {
+  if (!e.target.closest(".editing") || e.isComposing) return;
+  if (e.key === "Escape") {
+    e.preventDefault();
+    finishEdit(false, true);
+  } else if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+    e.preventDefault();
+    finishEdit(true, true);
+  } else if (e.key === "Enter" && e.target.matches(".edit-title")) {
+    e.preventDefault();
+    editing.el.querySelector(".edit-body").focus();
+  }
+});
+
+$("#notes").addEventListener("input", (e) => {
+  if (e.target.closest(".editing")) editing.el.querySelector(".edit-error").hidden = true;
 });
 
 $("#notes").addEventListener("click", (e) => {
@@ -215,11 +340,20 @@ $("#notes").addEventListener("click", (e) => {
     $("#search").focus();
     return;
   }
-  const btn = e.target.closest("[data-del]");
-  if (!btn) return;
-  notes = notes.filter((n) => n.id !== btn.dataset.del);
-  save();
-  render();
+  if (e.target.closest(".edit-save")) return void finishEdit(true, true);
+  if (e.target.closest(".edit-cancel")) return void finishEdit(false, true);
+  const del = e.target.closest("[data-del]");
+  if (del) {
+    notes = notes.filter((n) => n.id !== del.dataset.del);
+    save();
+    render();
+    return;
+  }
+  const edit = e.target.closest("[data-edit]");
+  if (edit) return startEdit(edit.dataset.edit);
+  // clicking a card's text edits it, unless that click just finished selecting some text
+  const text = e.target.closest(".note:not(.editing) h2, .note:not(.editing) .body");
+  if (text && getSelection().isCollapsed) startEdit(text.closest(".note").dataset.id, text.matches("h2") ? "title" : "body");
 });
 
 render();
