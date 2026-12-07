@@ -19,6 +19,7 @@ nothing to build.
 - Write notes with an optional title
 - Masonry-style card grid
 - Relative timestamps ("2 hours ago")
+- Light markdown in notes: `**bold**`, `_italic_`, `` `code` ``, `- ` bullet lists, and `#` headings (notes are HTML-escaped first, so markup in a note stays inert)
 - Hover a card to delete it
 - First run seeds a few example notes; everything lives in localStorage
 
@@ -28,4 +29,4 @@ nothing to build.
 | --- | --- |
 | `index.html` | page structure |
 | `style.css` | the whole look |
-| `app.js` | state, rendering, events |
+| `app.js` | state, rendering (incl. the small `renderMarkdown` function), events |
