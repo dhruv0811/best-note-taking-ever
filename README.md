@@ -21,6 +21,7 @@ nothing to build.
 - Relative timestamps ("2 hours ago")
 - Hover a card to delete it
 - First run seeds a few example notes; everything lives in localStorage
+- Light and warm-paper dark themes, with system preference on first visit and a saved theme choice
 
 ## Files
 

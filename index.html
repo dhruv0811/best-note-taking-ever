@@ -5,11 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Best Notes Ever™</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📝</text></svg>">
+  <script>
+    (() => {
+      const saved = localStorage.getItem("best-notes-ever.theme");
+      const theme = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <h1>Best Notes Ever<span class="tm">™</span></h1>
+    <div class="header-top">
+      <h1>Best Notes Ever<span class="tm">™</span></h1>
+      <button id="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch theme"></button>
+    </div>
     <p class="tagline">The world's most humble note-taking app. <span id="count" class="count"></span></p>
   </header>
   <main>

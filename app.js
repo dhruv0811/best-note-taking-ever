@@ -1,5 +1,19 @@
 const KEY = "best-notes-ever.v1";
+const THEME_KEY = "best-notes-ever.theme";
 const $ = (s) => document.querySelector(s);
+
+const themeToggle = $("#theme-toggle");
+function setTheme(theme, persist = true) {
+  document.documentElement.dataset.theme = theme;
+  themeToggle.textContent = theme === "dark" ? "☼" : "☾";
+  themeToggle.setAttribute("aria-label", `Switch to ${theme === "dark" ? "light" : "dark"} theme`);
+  if (persist) localStorage.setItem(THEME_KEY, theme);
+}
+
+setTheme(document.documentElement.dataset.theme || "light", false);
+themeToggle.addEventListener("click", () => {
+  setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+});
 
 const SEEDS = [
   {
