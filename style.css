@@ -4,6 +4,7 @@
   --ink: #2b2620;
   --muted: #8d8272;
   --accent: #e8a13a;
+  --mark: #fbe2a6;
   --line: rgba(60, 50, 30, 0.09);
   --shadow: 0 1px 2px rgba(60, 50, 30, 0.06), 0 6px 16px rgba(60, 50, 30, 0.07);
   --shadow-lift: 0 2px 4px rgba(60, 50, 30, 0.07), 0 10px 24px rgba(60, 50, 30, 0.1);
@@ -67,7 +68,7 @@ main {
   display: grid;
   gap: 6px;
   max-width: 620px;
-  margin: 16px auto 34px;
+  margin: 16px auto 14px;
   padding: 14px 16px;
   background: var(--card);
   border: 1px solid var(--line);
@@ -135,6 +136,41 @@ button[type="submit"]:focus-visible,
   outline-offset: 2px;
 }
 
+.search {
+  max-width: 620px;
+  margin: 0 auto 30px;
+}
+
+.search input {
+  display: block;
+  width: 100%;
+  padding: 9px 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+  outline: none;
+  transition: box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.search input::placeholder { color: var(--muted); }
+
+.search input:focus {
+  border-color: var(--accent);
+  box-shadow: var(--shadow), 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* search hits (see highlight in app.js) */
+mark {
+  padding: 0 1px;
+  border-radius: 3px;
+  background: var(--mark);
+  color: inherit;
+}
+
 #notes {
   columns: 270px;
   column-gap: 18px;
@@ -167,6 +203,36 @@ button[type="submit"]:focus-visible,
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* rendered markdown (see renderMarkdown in app.js) */
+.note .body strong { font-weight: 650; }
+
+.note .body code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(60, 50, 30, 0.07);
+  font: 0.88em ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+.note .md-list {
+  margin: 4px 0;
+  padding-left: 1.3em;
+  white-space: normal;
+}
+
+.note .md-list li { padding-left: 2px; }
+.note .md-list li::marker { color: var(--accent); }
+
+.note .md-h {
+  margin: 8px 0 2px;
+  font-size: 0.98rem;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.note .md-h1 { font-size: 1.1rem; }
+.note .md-h3 { color: var(--muted); }
+.note .md-h:first-child { margin-top: 0; }
 
 .note time {
   display: block;
@@ -204,6 +270,18 @@ button[type="submit"]:focus-visible,
   padding: 60px 0;
   text-align: center;
   color: var(--muted);
+}
+
+.empty .link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 .empty .glyph {
