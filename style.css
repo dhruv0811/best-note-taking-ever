@@ -11,6 +11,12 @@
   --dot: rgba(60, 50, 30, 0.05);
   --button-hover: #453d33;
   --delete-hover: rgba(60, 50, 30, 0.08);
+  --note-cream: #fffdf8;
+  --note-yellow: #fff3cc;
+  --note-mint: #e4f2df;
+  --note-blue: #e3eff7;
+  --note-pink: #f8e6e5;
+  --note-lavender: #eee8f5;
 }
 
 :root[data-theme="dark"] {
@@ -26,6 +32,12 @@
   --dot: rgba(244, 230, 205, 0.055);
   --button-hover: #d9cbb3;
   --delete-hover: rgba(244, 230, 205, 0.1);
+  --note-cream: #39352e;
+  --note-yellow: #46402e;
+  --note-mint: #303e35;
+  --note-blue: #303c46;
+  --note-pink: #453436;
+  --note-lavender: #3e3747;
 }
 
 * { box-sizing: border-box; }
@@ -191,13 +203,19 @@ button[type="submit"]:focus-visible,
   position: relative;
   margin: 0 0 18px;
   padding: 16px 18px;
-  background: var(--card);
+  background: var(--note-cream);
   border: 1px solid var(--line);
   border-radius: 14px;
   box-shadow: var(--shadow);
   break-inside: avoid;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
+
+.note[data-note-color="yellow"] { background: var(--note-yellow); }
+.note[data-note-color="mint"] { background: var(--note-mint); }
+.note[data-note-color="blue"] { background: var(--note-blue); }
+.note[data-note-color="pink"] { background: var(--note-pink); }
+.note[data-note-color="lavender"] { background: var(--note-lavender); }
 
 .note:hover {
   transform: translateY(-2px);
@@ -206,6 +224,7 @@ button[type="submit"]:focus-visible,
 
 .note h2 {
   margin: 0 6px 6px 0;
+  padding-right: 112px;
   font-size: 1.02rem;
 }
 
@@ -225,7 +244,7 @@ button[type="submit"]:focus-visible,
 .del {
   position: absolute;
   top: 10px;
-  right: 10px;
+  right: 8px;
   padding: 4px 8px;
   border: 0;
   border-radius: 8px;
@@ -245,6 +264,41 @@ button[type="submit"]:focus-visible,
   background: var(--delete-hover);
   color: var(--ink);
 }
+
+.palette {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  right: 40px;
+  display: flex;
+  gap: 3px;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.note:hover .palette,
+.note:focus-within .palette { opacity: 1; }
+
+.swatch {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  padding: 0;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 0 0 1px var(--card);
+}
+
+.swatch-cream { background: var(--note-cream); }
+.swatch-yellow { background: var(--note-yellow); }
+.swatch-mint { background: var(--note-mint); }
+.swatch-blue { background: var(--note-blue); }
+.swatch-pink { background: var(--note-pink); }
+.swatch-lavender { background: var(--note-lavender); }
+
+.swatch[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 .empty {
   column-span: all;
