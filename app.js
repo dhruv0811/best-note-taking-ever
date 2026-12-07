@@ -1,4 +1,5 @@
 const KEY = "best-notes-ever.v1";
+const BACKUP_KEY = `${KEY}.corrupt-backup`;
 const THEME_KEY = "best-notes-ever.theme";
 const DEFAULT_COLOR = "cream";
 const COLORS = ["cream", "yellow", "mint", "blue", "pink", "lavender"];
@@ -61,14 +62,15 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 function load() {
   let raw = null;
   try { raw = localStorage.getItem(KEY); } catch {}
-  if (raw) {
+  if (raw !== null) {
     try {
       const saved = JSON.parse(raw);
-      if (Array.isArray(saved)) return saved.map((note) => ({
+      if (Array.isArray(saved)) return saved.filter((note) => note && typeof note === "object" && !Array.isArray(note)).map((note) => ({
         ...note,
         color: COLORS.includes(note.color) ? note.color : DEFAULT_COLOR,
       }));
     } catch {}
+    try { localStorage.setItem(BACKUP_KEY, raw); } catch {}
   }
   const now = Date.now();
   const seeded = SEEDS.map((s) => ({ id: newId(), title: s.title, body: s.body, createdAt: now - s.age, color: DEFAULT_COLOR }));
@@ -99,7 +101,7 @@ function timeAgo(ts) {
 
 function cardHtml(n) {
   const palette = COLORS.map((color) => `<button class="swatch swatch-${color}" type="button" data-color="${color}" aria-label="Set note color to ${color}" aria-pressed="${n.color === color}" title="${color}"></button>`).join("");
-  return `<article class="note" data-note-id="${esc(n.id)}" data-note-color="${COLORS.includes(n.color) ? n.color : DEFAULT_COLOR}">
+  return `<article class="note" data-note-id="${esc(n.id)}" data-note-color="${n.color}">
     <div class="palette" role="group" aria-label="Note color">${palette}</div>
     ${n.title ? `<h2>${esc(n.title)}</h2>` : ""}
     <p class="body">${esc(n.body)}</p>
