@@ -38,7 +38,7 @@ function load() {
 
 let notes = load();
 
-const save = () => localStorage.setItem(KEY, JSON.stringify(notes));
+const save = (list = notes) => localStorage.setItem(KEY, JSON.stringify(list));
 
 const esc = (s) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -104,13 +104,16 @@ function timeAgo(ts) {
   return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
+const editedAt = (n) => (Number.isFinite(n.editedAt) ? n.editedAt : null);
+const stampText = (n) => (editedAt(n) ? `edited ${timeAgo(editedAt(n))}` : timeAgo(n.createdAt));
+
 function cardHtml(n) {
-  const edited = Number.isFinite(n.editedAt) ? n.editedAt : null;
+  const edited = editedAt(n);
   const label = n.title ? `: ${esc(n.title)}` : "";
   return `<article class="note" data-id="${n.id}">
     ${n.title ? `<h2>${esc(n.title)}</h2>` : ""}
     <div class="body">${renderMarkdown(n.body)}</div>
-    <time datetime="${new Date(edited ?? n.createdAt).toISOString()}" title="Created ${new Date(n.createdAt).toLocaleString()}">${edited ? `edited ${timeAgo(edited)}` : timeAgo(n.createdAt)}</time>
+    <time datetime="${new Date(edited ?? n.createdAt).toISOString()}" title="Created ${new Date(n.createdAt).toLocaleString()}">${stampText(n)}</time>
     <button class="act edit" data-edit="${n.id}" aria-label="Edit note${label}" title="Edit">✎</button>
     <button class="act del" data-del="${n.id}" aria-label="Delete note${label}" title="Delete">✕</button>
   </article>`;
@@ -211,7 +214,7 @@ function editCard(n) {
   tpl.innerHTML = `<article class="note editing" data-id="${n.id}">
     <input class="edit-title" type="text" placeholder="Title" aria-label="Note title" autocomplete="off">
     <textarea class="edit-body" placeholder="Take a note…" aria-label="Note body"></textarea>
-    <p class="edit-error" role="alert" hidden>A note needs a title or some text.</p>
+    <p class="edit-error" role="alert" hidden></p>
     <div class="edit-actions">
       <span class="hint">Ctrl/⌘ + Enter to save · Esc to cancel</span>
       <button type="button" class="edit-cancel">Cancel</button>
@@ -235,6 +238,12 @@ function startEdit(id, field = "body") {
   input.setSelectionRange(input.value.length, input.value.length);
 }
 
+function showEditError(el, msg) {
+  const err = el.querySelector(".edit-error");
+  err.textContent = msg;
+  err.hidden = false;
+}
+
 // Closes the open edit, saving it (commit) or discarding it. Returns false if it was kept open because it can't be saved.
 // byKeyboard: put focus back on the card's edit button, since the field it was in is gone.
 function finishEdit(commit, byKeyboard = false) {
@@ -242,14 +251,21 @@ function finishEdit(commit, byKeyboard = false) {
   if (commit) {
     const clean = cleanNote(el.querySelector(".edit-title").value, el.querySelector(".edit-body").value);
     if (!clean) {
-      el.querySelector(".edit-error").hidden = false;
+      showEditError(el, "A note needs a title or some text.");
       if (byKeyboard) el.querySelector(".edit-body").focus();
       return false;
     }
     const n = notes.find((n) => n.id === id);
     if (n.title !== clean.title || n.body !== clean.body) {
-      Object.assign(n, clean, { editedAt: Date.now() });
-      save();
+      // persist a copy first; state only changes (and the editor only closes) once storage accepted it
+      const next = notes.map((x) => (x.id === id ? { ...x, ...clean, editedAt: Date.now() } : x));
+      try {
+        save(next);
+      } catch {
+        showEditError(el, "Couldn't save - storage unavailable. Your edit is still open.");
+        return false;
+      }
+      notes = next;
     }
   }
   editing = null;
@@ -357,3 +373,12 @@ $("#notes").addEventListener("click", (e) => {
 });
 
 render();
+
+// Relative labels ("edited just now") are only computed when a card is built, so refresh them in place now and then.
+// Only the <time> text changes: open editors, focus, hover and search highlights are not touched.
+setInterval(() => {
+  for (const t of document.querySelectorAll(".note:not(.editing) time")) {
+    const n = notes.find((n) => n.id === t.closest(".note").dataset.id);
+    if (n && t.textContent !== stampText(n)) t.textContent = stampText(n);
+  }
+}, 30e3);
